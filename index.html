@@ -1,0 +1,667 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Calculate and visualize the real long-term cost of your small daily habits.">
+    <title>Real Cost | Calculate Your Habit</title>
+    
+    <!-- Fonts: Inter for UI -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700;800&display=swap" rel="stylesheet">
+
+    <style>
+        :root {
+            /* Color Palette & Gradients */
+            --bg-start: #000000;
+            --bg-end: #0a0a0a;
+            --text-main: #f8fafc;
+            --text-muted: #94a3b8;
+            --accent: #ef4444; 
+            --accent-hover: #dc2626;
+            --success: #10b981; 
+            
+            /* Glassmorphism Variables */
+            --glass-bg: rgba(20, 20, 20, 0.6);
+            --glass-border: rgba(255, 255, 255, 0.08);
+            --glass-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5);
+            
+            --transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            background: linear-gradient(135deg, var(--bg-start), var(--bg-end));
+            background-attachment: fixed;
+            color: var(--text-main);
+            font-family: 'Inter', sans-serif;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            min-height: 100vh;
+            padding: 1rem;
+            line-height: 1.6;
+            position: relative;
+            overflow-x: hidden;
+        }
+
+        .container {
+            width: 100%;
+            max-width: 650px;
+            z-index: 1;
+        }
+
+        header {
+            text-align: center;
+            margin-bottom: 2rem;
+            position: relative;
+        }
+
+        h1 {
+            font-size: 2.5rem;
+            font-weight: 800;
+            letter-spacing: -0.03em;
+            margin-bottom: 0.5rem;
+            background: linear-gradient(to right, #ffffff, #94a3b8);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .subtitle {
+            font-size: 1rem;
+            color: var(--text-muted);
+            font-weight: 300;
+        }
+
+        /* Currency Toggle Switch */
+        .currency-toggle {
+            display: flex;
+            justify-content: center;
+            gap: 0.25rem;
+            margin-top: 1.25rem;
+            background: rgba(30, 30, 30, 0.6);
+            padding: 0.35rem;
+            border-radius: 1rem;
+            width: fit-content;
+            margin-left: auto;
+            margin-right: auto;
+            border: 1px solid var(--glass-border);
+        }
+
+        .curr-btn {
+            background: transparent;
+            border: none;
+            padding: 0.5rem 1rem;
+            border-radius: 0.75rem;
+            color: var(--text-muted);
+            font-weight: 600;
+            cursor: pointer;
+            transition: var(--transition);
+            font-size: 0.9rem;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .curr-btn img {
+            width: 22px;
+            height: 16px;
+            object-fit: cover;
+            border-radius: 2px;
+            display: block;
+        }
+
+        .curr-btn.active {
+            background: var(--text-main);
+            color: var(--bg-start);
+            box-shadow: 0 4px 10px rgba(255, 255, 255, 0.1);
+        }
+        
+        .curr-btn:hover:not(.active) {
+            color: var(--text-main);
+        }
+
+        .card {
+            background: var(--glass-bg);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            border: 1px solid var(--glass-border);
+            border-radius: 1.5rem;
+            padding: 2rem;
+            box-shadow: var(--glass-shadow);
+        }
+
+        /* Dynamic Row Styling */
+        .habit-row {
+            display: flex;
+            gap: 0.75rem;
+            align-items: flex-end;
+            margin-bottom: 1rem;
+            animation: fadeInRow 0.3s ease forwards;
+            flex-wrap: wrap;
+        }
+
+        @keyframes fadeInRow {
+            from { opacity: 0; transform: translateY(-10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .input-group {
+            flex: 2;
+            min-width: 140px;
+        }
+
+        .input-group.cost-group {
+            flex: 1;
+            min-width: 100px;
+        }
+
+        .input-group.freq-group {
+            flex: 1.2;
+            min-width: 130px;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 0.5rem;
+            font-weight: 600;
+            color: var(--text-muted);
+            font-size: 0.75rem;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            white-space: nowrap;
+        }
+
+        input, select {
+            width: 100%;
+            padding: 0.85rem 1rem;
+            background: rgba(30, 30, 30, 0.6);
+            border: 1px solid var(--glass-border);
+            border-radius: 0.75rem;
+            color: var(--text-main);
+            font-size: 0.95rem;
+            font-family: inherit;
+            transition: var(--transition);
+        }
+
+        select {
+            appearance: none;
+            cursor: pointer;
+            background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 24 24' stroke='%2394a3b8'%3E%3Cpath stroke-linecap='round' stroke-linejoin='round' stroke-width='2' d='M19 9l-7 7-7-7'%3E%3C/path%3E%3C/svg%3E");
+            background-repeat: no-repeat;
+            background-position: right 0.75rem center;
+            background-size: 1rem;
+            padding-right: 2.5rem;
+        }
+
+        input::placeholder {
+            color: #475569;
+        }
+
+        input:focus, select:focus {
+            outline: none;
+            border-color: #64748b;
+            background: rgba(40, 40, 40, 0.8);
+            box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.05);
+        }
+
+        .remove-btn {
+            background: rgba(239, 68, 68, 0.1);
+            color: var(--accent);
+            border: 1px solid rgba(239, 68, 68, 0.2);
+            width: 3rem;
+            height: 3rem;
+            border-radius: 0.75rem;
+            font-size: 1.5rem;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: var(--transition);
+            padding: 0;
+            flex-shrink: 0;
+            margin-bottom: 0;
+        }
+
+        .remove-btn:hover {
+            background: rgba(239, 68, 68, 0.2);
+            transform: scale(1.05);
+        }
+
+        .add-btn {
+            width: 100%;
+            padding: 1rem;
+            background: transparent;
+            color: var(--text-muted);
+            border: 1px dashed var(--glass-border);
+            border-radius: 1rem;
+            font-size: 0.95rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: var(--transition);
+            margin-top: 0.5rem;
+        }
+
+        .add-btn:hover {
+            background: rgba(255, 255, 255, 0.05);
+            color: var(--text-main);
+            border-color: rgba(255, 255, 255, 0.2);
+        }
+
+        .submit-btn {
+            width: 100%;
+            padding: 1.1rem;
+            background: var(--text-main);
+            color: var(--bg-start);
+            border: none;
+            border-radius: 1rem;
+            font-size: 1.1rem;
+            font-weight: 700;
+            cursor: pointer;
+            transition: var(--transition);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.5rem;
+            margin-top: 1.5rem;
+            box-shadow: 0 4px 6px -1px rgba(255, 255, 255, 0.1);
+        }
+
+        .submit-btn:hover {
+            transform: translateY(-2px);
+            background: #e2e8f0;
+            box-shadow: 0 10px 15px -3px rgba(255, 255, 255, 0.15);
+        }
+
+        #results {
+            margin-top: 2rem;
+            display: none; 
+            animation: fadeInUp 0.6s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+        }
+
+        @keyframes fadeInUp {
+            from { opacity: 0; transform: translateY(30px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .result-grid {
+            display: grid;
+            gap: 1.25rem;
+            margin-bottom: 2rem;
+        }
+
+        .result-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding-bottom: 1.25rem;
+            border-bottom: 1px solid var(--glass-border);
+        }
+
+        .result-item:last-child {
+            border-bottom: none;
+            padding-bottom: 0;
+        }
+
+        .result-label {
+            font-size: 0.95rem;
+            color: var(--text-muted);
+            font-weight: 600;
+        }
+
+        .result-value {
+            font-size: 1.3rem;
+            font-weight: 800;
+            color: var(--text-main);
+            letter-spacing: -0.02em;
+        }
+
+        .result-item.total .result-value {
+            font-size: 1.8rem;
+            color: var(--accent);
+            text-shadow: 0 0 20px rgba(239, 68, 68, 0.3);
+        }
+
+        .message-box {
+            padding: 1.5rem;
+            border-radius: 1rem;
+            margin-top: 1.25rem;
+            border-left: 4px solid transparent;
+            background: rgba(15, 15, 15, 0.8);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .message-box.harsh {
+            border-left-color: var(--accent);
+            background: linear-gradient(to right, rgba(239, 68, 68, 0.1), rgba(15, 15, 15, 0.8));
+        }
+
+        .message-box.invest {
+            border-left-color: var(--success);
+            background: linear-gradient(to right, rgba(16, 185, 129, 0.1), rgba(15, 15, 15, 0.8));
+        }
+
+        .message-box p {
+            font-size: 1.1rem;
+            font-weight: 600;
+            margin-bottom: 0.5rem;
+            word-wrap: break-word;
+        }
+
+        .message-box span.sub-text {
+            color: var(--text-muted);
+            font-size: 0.9rem;
+            font-weight: 400;
+            line-height: 1.5;
+            display: block;
+        }
+
+        .highlight-red {
+            color: var(--accent);
+            font-weight: 800;
+        }
+
+        .highlight-green {
+            color: var(--success);
+            font-weight: 800;
+        }
+
+
+
+        @media (max-width: 480px) {
+            .habit-row {
+                flex-direction: column;
+                align-items: stretch;
+                gap: 0.5rem;
+                padding-bottom: 1.5rem;
+                border-bottom: 1px solid var(--glass-border);
+            }
+            .habit-row:last-child {
+                border-bottom: none;
+            }
+            .remove-btn {
+                width: 100%;
+                margin-top: 0.5rem;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        <header>
+            <h1>Real Cost 💸</h1>
+            <p class="subtitle">Discover what your small habits actually cost you.</p>
+            
+            <div class="currency-toggle">
+                <button type="button" class="curr-btn active" data-currency="USD">
+                    <img src="https://flagcdn.com/w40/us.png" alt="USA"> USD
+                </button>
+                <button type="button" class="curr-btn" data-currency="UZS">
+                    <img src="https://flagcdn.com/w40/uz.png" alt="UZB"> UZS
+                </button>
+            </div>
+        </header>
+
+        <div class="card">
+            <form id="calculator-form">
+                <div id="habits-container">
+                    <!-- Dynamic habit rows will be placed here initially by JS -->
+                </div>
+                
+                <button type="button" id="add-habit-btn" class="add-btn">
+                    + Add Another Habit
+                </button>
+
+                <button type="submit" class="submit-btn" id="submit-btn">
+                    Reveal the Truth
+                </button>
+            </form>
+        </div>
+
+        <div id="results">
+            <div class="card result-grid">
+                <div class="result-item">
+                    <span class="result-label">Monthly Impact</span>
+                    <span class="result-value" id="monthlyCost">$0</span>
+                </div>
+                <div class="result-item">
+                    <span class="result-label">Yearly Burn</span>
+                    <span class="result-value" id="yearlyCost">$0</span>
+                </div>
+                <div class="result-item total">
+                    <span class="result-label">In 5 Years</span>
+                    <span class="result-value" id="fiveYearCost">$0</span>
+                </div>
+            </div>
+
+            <div class="message-box harsh">
+                <p>You are burning <span id="harshYearly" class="highlight-red"></span> every year on <span id="harshHabit" style="color: #fff;"></span>.</p>
+                <span class="sub-text">In 5 years, that's <strong id="harshFiveYear" style="color: #fff;"></strong> gone forever. Is it really worth it?</span>
+            </div>
+
+            <div class="message-box invest">
+                <p>What if you invested it instead? 📈</p>
+                <span class="sub-text">At a conservative 7% annual market return, that same money would grow to <span class="highlight-green" id="investValue"></span> in 5 years due to compound interest. You aren't just losing cash—you're sacrificing your future wealth.</span>
+            </div>
+
+
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            const form = document.getElementById('calculator-form');
+            const habitsContainer = document.getElementById('habits-container');
+            const addHabitBtn = document.getElementById('add-habit-btn');
+            const resultsDiv = document.getElementById('results');
+            
+            // Manage Local State
+            let currentCurrency = localStorage.getItem('rc_currency') || 'USD';
+            let savedHabits = [];
+            
+            try {
+                const data = localStorage.getItem('rc_habits_multi_v3');
+                if (data) {
+                    savedHabits = JSON.parse(data);
+                }
+            } catch (e) {
+                console.error("Could not parse saved habits");
+            }
+
+            if (!savedHabits || savedHabits.length === 0) {
+                savedHabits = [{ name: '', cost: '', freq: '7' }];
+            }
+
+            // Currency Switcher UI updater
+            const updateCurrencyUI = () => {
+                document.querySelectorAll('.curr-btn').forEach(btn => {
+                    if(btn.dataset.currency === currentCurrency) {
+                        btn.classList.add('active');
+                    } else {
+                        btn.classList.remove('active');
+                    }
+                });
+
+                const symbol = currentCurrency === 'USD' ? '($)' : '(Soʻm)';
+                document.querySelectorAll('.cost-group label').forEach(label => {
+                    label.textContent = `Cost ${symbol}`;
+                });
+            };
+
+            // Currency Switcher Logic
+            document.querySelectorAll('.curr-btn').forEach(btn => {
+                btn.addEventListener('click', (e) => {
+                    currentCurrency = e.currentTarget.dataset.currency;
+                    localStorage.setItem('rc_currency', currentCurrency);
+                    updateCurrencyUI();
+                    
+                    if (resultsDiv.style.display === 'block') {
+                        document.getElementById('submit-btn').click();
+                    }
+                });
+            });
+
+            // Function to render a new row
+            const createHabitRow = (nameStr = '', costStr = '', freqStr = '7') => {
+                const row = document.createElement('div');
+                row.className = 'habit-row';
+                const symbol = currentCurrency === 'USD' ? '($)' : '(Soʻm)';
+
+                row.innerHTML = `
+                    <div class="input-group">
+                        <label>Habit Name</label>
+                        <input type="text" class="habit-name-input" placeholder="e.g. Coffee" value="${nameStr}" required autocomplete="off">
+                    </div>
+                    <div class="input-group freq-group">
+                        <label>Frequency</label>
+                        <select class="habit-freq-select">
+                            <option value="7" ${freqStr === '7' ? 'selected' : ''}>Every day</option>
+                            <option value="5" ${freqStr === '5' ? 'selected' : ''}>5 times a week</option>
+                            <option value="4" ${freqStr === '4' ? 'selected' : ''}>4 times a week</option>
+                            <option value="3" ${freqStr === '3' ? 'selected' : ''}>3 times a week</option>
+                            <option value="2" ${freqStr === '2' ? 'selected' : ''}>2 times a week</option>
+                            <option value="1" ${freqStr === '1' ? 'selected' : ''}>Once a week</option>
+                        </select>
+                    </div>
+                    <div class="input-group cost-group">
+                        <label>Cost ${symbol}</label>
+                        <input type="number" class="daily-cost-input" placeholder="0" step="any" min="0" value="${costStr}" required autocomplete="off">
+                    </div>
+                    <button type="button" class="remove-btn" title="Remove">&times;</button>
+                `;
+
+                const removeBtn = row.querySelector('.remove-btn');
+                removeBtn.addEventListener('click', () => {
+                    row.remove();
+                    updateRemoveButtons();
+                });
+
+                habitsContainer.appendChild(row);
+                updateRemoveButtons();
+            };
+
+            const updateRemoveButtons = () => {
+                const rows = habitsContainer.querySelectorAll('.habit-row');
+                rows.forEach((row, index) => {
+                    const btn = row.querySelector('.remove-btn');
+                    btn.style.display = rows.length === 1 ? 'none' : 'flex';
+                });
+            };
+
+            // Initial render
+            savedHabits.forEach(h => createHabitRow(h.name, h.cost, h.freq));
+            updateCurrencyUI();
+
+            addHabitBtn.addEventListener('click', () => {
+                const rows = habitsContainer.querySelectorAll('.habit-row');
+                if(rows.length < 10) { 
+                    createHabitRow('', '', '7');
+                    const newRows = habitsContainer.querySelectorAll('.habit-row');
+                    const lastRow = newRows[newRows.length - 1];
+                    lastRow.querySelector('.habit-name-input').focus();
+                }
+            });
+
+            const formatMoney = (amount, useSymbol = true) => {
+                if (currentCurrency === 'UZS') {
+                    const formatted = new Intl.NumberFormat('uz-UZ', {
+                        minimumFractionDigits: 0,
+                        maximumFractionDigits: 0
+                    }).format(amount);
+                    return useSymbol ? formatted + ' soʻm' : formatted;
+                } else {
+                    const formatted = new Intl.NumberFormat('en-US', {
+                        style: 'decimal',
+                        maximumFractionDigits: 0
+                    }).format(amount);
+                    return useSymbol ? '$' + formatted : formatted;
+                }
+            };
+
+            const calculateInvestment = (monthlyContribution, years, annualRate) => {
+                const monthlyRate = annualRate / 12;
+                const months = years * 12;
+                let futureValue = 0;
+                for (let i = 0; i < months; i++) {
+                    futureValue = (futureValue + monthlyContribution) * (1 + monthlyRate);
+                }
+                return futureValue;
+            };
+
+            form.addEventListener('submit', (e) => {
+                e.preventDefault();
+
+                const rows = habitsContainer.querySelectorAll('.habit-row');
+                let totalYearlyCost = 0;
+                let habitNames = [];
+                let habitsToSave = [];
+
+                rows.forEach(row => {
+                    const name = row.querySelector('.habit-name-input').value.trim() || 'that habit';
+                    const cost = parseFloat(row.querySelector('.daily-cost-input').value);
+                    const freq = parseInt(row.querySelector('.habit-freq-select').value);
+                    
+                    if (!isNaN(cost) && cost > 0) {
+                        const yearlyForThisHabit = cost * freq * 52;
+                        totalYearlyCost += yearlyForThisHabit;
+                        habitNames.push(name.toLowerCase());
+                        habitsToSave.push({ name: name, cost: cost, freq: freq.toString() });
+                    } else {
+                        habitsToSave.push({ name: name, cost: '', freq: freq.toString() });
+                    }
+                });
+
+                if (totalYearlyCost <= 0) return;
+
+                localStorage.setItem('rc_habits_multi_v3', JSON.stringify(habitsToSave));
+
+                const yearly = totalYearlyCost;
+                const monthly = yearly / 12;
+                const fiveYear = yearly * 5;
+
+                const investedValue = calculateInvestment(monthly, 5, 0.07);
+
+                let habitNamesStr = '';
+                if (habitNames.length === 1) {
+                    habitNamesStr = habitNames[0];
+                } else if (habitNames.length === 2) {
+                    habitNamesStr = habitNames[0] + ' and ' + habitNames[1];
+                } else if (habitNames.length > 2) {
+                    const last = habitNames.pop();
+                    habitNamesStr = habitNames.join(', ') + ', and ' + last;
+                } else {
+                    habitNamesStr = 'your habits';
+                }
+
+                document.getElementById('monthlyCost').textContent = formatMoney(monthly);
+                document.getElementById('yearlyCost').textContent = formatMoney(yearly);
+                document.getElementById('fiveYearCost').textContent = formatMoney(fiveYear);
+
+                document.getElementById('harshYearly').textContent = formatMoney(yearly);
+                document.getElementById('harshHabit').textContent = habitNamesStr;
+                document.getElementById('harshFiveYear').textContent = formatMoney(fiveYear);
+
+                document.getElementById('investValue').textContent = formatMoney(investedValue);
+
+                resultsDiv.style.animation = 'none';
+                resultsDiv.style.display = 'block';
+                void resultsDiv.offsetWidth;
+                resultsDiv.style.animation = 'fadeInUp 0.6s cubic-bezier(0.16, 1, 0.3, 1) forwards';
+                
+                setTimeout(() => {
+                    resultsDiv.scrollIntoView({ behavior: 'smooth', block: 'end' });
+                }, 100);
+            });
+
+
+        });
+    </script>
+</body>
+</html>
