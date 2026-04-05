@@ -344,10 +344,7 @@
             background: linear-gradient(to right, rgba(239, 68, 68, 0.1), rgba(15, 15, 15, 0.8));
         }
 
-        .message-box.invest {
-            border-left-color: var(--success);
-            background: linear-gradient(to right, rgba(16, 185, 129, 0.1), rgba(15, 15, 15, 0.8));
-        }
+
 
         .message-box p {
             font-size: 1.1rem;
@@ -448,10 +445,7 @@
                 <span class="sub-text">In 5 years, that's <strong id="harshFiveYear" style="color: #fff;"></strong> gone forever. Is it really worth it?</span>
             </div>
 
-            <div class="message-box invest">
-                <p>What if you invested it instead? 📈</p>
-                <span class="sub-text">At a conservative 7% annual market return, that same money would grow to <span class="highlight-green" id="investValue"></span> in 5 years due to compound interest. You aren't just losing cash—you're sacrificing your future wealth.</span>
-            </div>
+
 
 
 
@@ -585,15 +579,7 @@
                 }
             };
 
-            const calculateInvestment = (monthlyContribution, years, annualRate) => {
-                const monthlyRate = annualRate / 12;
-                const months = years * 12;
-                let futureValue = 0;
-                for (let i = 0; i < months; i++) {
-                    futureValue = (futureValue + monthlyContribution) * (1 + monthlyRate);
-                }
-                return futureValue;
-            };
+
 
             form.addEventListener('submit', (e) => {
                 e.preventDefault();
@@ -626,7 +612,7 @@
                 const monthly = yearly / 12;
                 const fiveYear = yearly * 5;
 
-                const investedValue = calculateInvestment(monthly, 5, 0.07);
+
 
                 let habitNamesStr = '';
                 if (habitNames.length === 1) {
@@ -648,7 +634,7 @@
                 document.getElementById('harshHabit').textContent = habitNamesStr;
                 document.getElementById('harshFiveYear').textContent = formatMoney(fiveYear);
 
-                document.getElementById('investValue').textContent = formatMoney(investedValue);
+
 
                 resultsDiv.style.animation = 'none';
                 resultsDiv.style.display = 'block';
